@@ -8,6 +8,12 @@ mkdir -p "$work/sources" "$artifacts"
 
 [[ "$APP_STORE_URL" =~ /id([0-9]+)(/|$|\?) ]] || { echo "::error::Invalid App Store URL"; exit 1; }
 APP_ID="${BASH_REMATCH[1]}"
+# Resolve app metadata in the regional App Store specified by the supplied link.
+# A U.S.-only lookup cannot resolve region-exclusive apps such as Global MLBB.
+APP_COUNTRY="us"
+if [[ "$APP_STORE_URL" =~ apps\.apple\.com/([a-zA-Z]{2})/ ]]; then
+  APP_COUNTRY="${BASH_REMATCH[1],,}"
+fi
 
 python3 - "$TARGET_IOS" <<'PY'
 import re,sys
@@ -16,7 +22,7 @@ if not re.fullmatch(r"\d+(?:\.\d+){0,3}",sys.argv[1]):
 PY
 
 curl -fsSL --retry 3 --retry-all-errors \
-  "https://itunes.apple.com/lookup?id=$APP_ID&entity=software" > "$work/lookup.json"
+  "https://itunes.apple.com/lookup?id=$APP_ID&country=$APP_COUNTRY&entity=software" > "$work/lookup.json"
 
 readarray -t meta < <(python3 - "$work/lookup.json" <<'PY'
 import json,sys
