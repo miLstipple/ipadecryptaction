@@ -1,0 +1,30 @@
+name: One-time Global MLBB public IPA search
+
+on:
+  push:
+    paths:
+      - '.github/workflows/download-global-mlbb-once.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      APP_STORE_URL: https://apps.apple.com/sg/app/mobile-legends-bang-bang/id1160056295
+      TARGET_IOS: '27.3'
+      SOURCE_URLS: ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download publicly available Global MLBB IPA if present
+        run: bash scripts/download-public.sh
+      - name: Upload IPA artifact if found
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-mlbb-public-ipa
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
