@@ -1,0 +1,33 @@
+name: Search public catalogs for Global MLBB (one-time)
+on:
+  push:
+    paths:
+      - '.github/workflows/search-global-mlbb-ipa-once.yml'
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check latest Global MLBB on aggregate public IPA index
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request
+          url="https://iparr.amirulandalib.eu.org/repo.json"
+          request=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0"})
+          with urllib.request.urlopen(request,timeout=80) as r:
+              source=json.load(r)
+          apps=source.get("apps",[]) if isinstance(source,dict) else source
+          matches=[]
+          for a in apps:
+              if not isinstance(a,dict): continue
+              bid=str(a.get("bundleIdentifier") or a.get("bundleID") or a.get("bundleId") or "")
+              name=str(a.get("name") or "")
+              if bid=="com.mobile.legends" or ("mobile legends" in name.lower() and "usa" not in name.lower() and ".us" not in name.lower()):
+                  matches.append({"name":name,"bundleId":bid,"version":a.get("version"),"downloadURL":a.get("downloadURL"),"source":a.get("subtitle"),"versions":a.get("versions",[])[:4] if isinstance(a.get("versions"),list) else []})
+          print("Total indexed apps:",len(apps))
+          print("Global MLBB matches:",len(matches))
+          for i,m in enumerate(matches[:60],1):
+              print("MATCH",i,json.dumps(m,ensure_ascii=False))
+          PY
